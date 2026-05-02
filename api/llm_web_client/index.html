@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLM Web Client</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --bg2: #0b1020;
+        --panel: #0b1224;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --accent: #7c3aed;
+        --accent-600: #6d28d9;
+        --accent-700: #5b21b6;
+        --error: #ef4444;
+        --success: #22c55e;
+        --border: rgba(255, 255, 255, 0.1);
+        --panel-glow: 0 10px 40px rgba(124, 58, 237, 0.15);
+      }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+        background: radial-gradient(1200px circle at 20% -10%, rgba(124, 58, 237, 0.15), transparent 35%),
+                    radial-gradient(1000px circle at 90% 10%, rgba(37, 99, 235, 0.12), transparent 35%),
+                    linear-gradient(135deg, var(--bg), var(--bg2));
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 26px;
+      }
+      .container {
+        width: 100%; max-width: 920px;
+        background: rgba(17, 24, 39, 0.6);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: var(--panel-glow);
+        overflow: hidden;
+      }
+      .header {
+        padding: 20px 24px;
+        display: flex; align-items: center; justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        background: linear-gradient(to top, rgba(255,255,255,0.06), rgba(255,255,255,0.09));
+      }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .logo {
+        width: 20px; height: 20px; border-radius: 50%;
+        background: conic-gradient(from 180deg at 50% 50%, var(--accent), #3b82f6, #22c55e, var(--accent));
+        box-shadow: 0 0 20px rgba(124, 58, 237, 0.6);
+      }
+      .title {
+        font-size: 18px; font-weight: 700;
+        background: linear-gradient(90deg, var(--accent), #60a5fa 60%, #22c55e);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .subtitle { font-size: 12px; color: var(--muted); }
+      .content { padding: 22px; display: grid; gap: 16px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip {
+        padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text); font-size: 12px; cursor: pointer;
+        transition: transform 120ms ease, background 120ms ease;
+      }
+      .chip:hover { transform: translateY(-1px); background: rgba(255,255,255,0.1); }
+      label { color: var(--muted); font-size: 14px; }
+      .input-wrap { position: relative; }
+      textarea {
+        width: 100%; min-height: 150px; padding: 12px 14px 24px 14px;
+        border-radius: 12px; border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text); resize: vertical; outline: none;
+        transition: box-shadow 140ms ease, border-color 140ms ease;
+      }
+      textarea:focus { box-shadow: 0 0 0 3px rgba(124,58,237,0.25); border-color: var(--accent); }
+      textarea::placeholder { color: var(--muted); }
+      .counter { position: absolute; right: 10px; bottom: 8px; font-size: 12px; color: var(--muted); }
+      .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .btn {
+        appearance: none; border: none; padding: 10px 16px; border-radius: 10px;
+        font-weight: 600; cursor: pointer; transition: all 140ms ease; color: white;
+      }
+      .btn-primary { background: linear-gradient(90deg, var(--accent), #3b82f6); }
+      .btn-primary:hover { filter: brightness(1.05); }
+      .btn-secondary { background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text); }
+      .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+      .status { font-size: 13px; color: var(--muted); }
+      .status.error { color: var(--error); }
+      .status.success { color: var(--success); }
+      .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.6); border-top-color: transparent; animation: spin 0.9s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .response {
+        border-top: 1px solid var(--border); padding-top: 14px;
+      }
+      .response-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .response pre {
+        margin: 0; white-space: pre-wrap; word-wrap: break-word;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      }
+      .footer { font-size: 12px; color: var(--muted); padding: 0 22px 18px 22px; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <div class="title">LLM Client</div>
+            <div class="subtitle">Endpoint: http://localhost:8006/gemini/</div>
+          </div>
+        </div>
+        <div class="subtitle">Fast, minimal, no dependencies</div>
+      </div>
+      <div class="content">
+        <div class="chips" aria-label="Sample prompts">
+          <button class="chip sample-chip" type="button">Explain transformers in simple terms.</button>
+          <button class="chip sample-chip" type="button">Give 3 tips to improve prompt quality.</button>
+          <button class="chip sample-chip" type="button">Summarize reinforcement learning in one sentence.</button>
+        </div>
+        <form id="promptForm">
+          <label for="prompt">Your prompt</label>
+          <div class="input-wrap">
+            <textarea id="prompt" name="prompt" placeholder="Ask anything…"></textarea>
+            <div id="charCounter" class="counter">0 chars</div>
+          </div>
+          <div class="actions">
+            <button id="submitBtn" class="btn btn-primary" type="submit">Send to LLM</button>
+            <button id="clearBtn" class="btn btn-secondary" type="button">Clear</button>
+            <div id="loading" class="spinner" style="display:none" aria-label="Loading"></div>
+            <div id="status" class="status" role="status">Idle</div>
+          </div>
+        </form>
+        <div class="response">
+          <div class="response-toolbar">
+            <label>Response</label>
+            <button id="copyBtn" class="btn btn-secondary" type="button">Copy</button>
+          </div>
+          <pre id="responseBox">No response yet.</pre>
+        </div>
+      </div>
+      <div class="footer">Tip: ensure the API at <code>http://localhost:8006</code> is running.</div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
